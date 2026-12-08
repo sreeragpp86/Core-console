@@ -15,11 +15,14 @@ Minimalist developer portfolio engineered around an **Onyx & Alabaster** DevTool
 
 ## Featured Systems Index
 
+* **[Outloop](https://github.com/sreeragpp86)** — *Multi-Tenant B2B Subscription & Billing Engine* (`Next.js 15`, `TypeScript`, `PostgreSQL`, `Supabase`)  
+  Idempotent batch billing pipeline with deterministic idempotency keys, RLS/RBAC multi-tenancy, and finite state machine (FSM) contract lifecycles with immutable audit trails.
+
+* **[Project Gipsy](https://github.com/sreeragpp86)** — *Local-First Tactical Voice & OS Automation Agent* (`Python`, `Ollama (Qwen)`, `React`, `macOS Automation`)  
+  Structured tool-calling agent loop executing native macOS system automation with deterministic safety guardrails and a real-time React telemetry HUD.
+
 * **[Pulse](https://github.com/sreeragpp86/Pulse)** — *Real-Time Educational Telemetry Engine* (`FastAPI`, `WebSockets`, `PostgreSQL`, `Redis`, `Next.js`)  
   Dual-path WebSocket ingestion gateway handling 500+ concurrent event streams with an asynchronous write-behind memory buffer that cuts PostgreSQL transaction overhead by >98%.
-
-* **[Conduit](https://github.com/sreeragpp86/Conduit)** — *DAG AI Workflow Orchestrator* (`Next.js`, `React Flow`, `FastAPI`, `SSE`, `Zustand`)  
-  Spatial node-based workflow engine utilizing Kahn's Topological Sort ($O(V + E)$) for cycle detection and Server-Sent Events (SSE) for live per-node execution telemetry.
 
 * **[FluxMedia](https://github.com/sreeragpp86/FluxMedia)** — *Distributed Media Processing Task Queue* (`FastAPI`, `Celery`, `Redis`, `FFmpeg`, `Supabase`)  
   Asynchronous media transcoding pipeline decoupling CPU-bound H.264/HEVC compression (`VideoToolbox`) from main API threads via isolated Celery workers.

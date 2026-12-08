@@ -217,8 +217,8 @@ export default function Home() {
             </div>
             <p className="text-base sm:text-lg md:text-xl leading-relaxed text-primary/90">
               As CTO &amp; Co-Founder at Infocyle and Student Lead at IEDC, I lead the intersection
-              of real-time distributed backend architecture and intuitive frontend design — building
-              Vectra Labs, telemetry pipelines, and AI workflow engines.
+              of multi-tenant backend architecture, local-first AI agents, and intuitive frontend
+              design — building Vectra Labs, Outloop, and real-time telemetry systems.
             </p>
           </SpotlightCard>
 
@@ -245,7 +245,7 @@ export default function Home() {
               <h3 className="font-bold text-base sm:text-lg text-primary">Stack</h3>
             </div>
             <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-              FastAPI • Python • Next.js • TypeScript • PostgreSQL • Redis • WebSockets • Celery
+              FastAPI • Python • Next.js 15 • TypeScript • PostgreSQL • Supabase • Redis • Ollama
             </p>
           </SpotlightCard>
 
@@ -269,10 +269,10 @@ export default function Home() {
               <div data-neu-inset="" className="p-2 rounded-xl bg-accent-secondary/10 text-accent-secondary shrink-0">
                 <Rocket className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-base sm:text-lg text-primary">Real-Time &amp; Distributed</h3>
+              <h3 className="font-bold text-base sm:text-lg text-primary">AI Agents &amp; Systems</h3>
             </div>
             <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-              WebSockets, Redis Pub/Sub, DAG orchestration &amp; async FFmpeg pipelines
+              Local-first Ollama tool-calling, WebSockets, idempotent pipelines &amp; FFmpeg workers
             </p>
           </SpotlightCard>
 
@@ -427,7 +427,7 @@ export default function Home() {
           <div className="space-y-2.5 sm:space-y-3 max-w-xl">
             <h3 className="text-xl sm:text-2xl font-bold text-primary">Let's build something exceptional.</h3>
             <p className="text-sm sm:text-base text-secondary leading-relaxed">
-              Whether you need real-time backend architecture, AI workflow orchestration, or engineering leadership for your venture, my inbox is always open.
+              Whether you need multi-tenant backend architecture, local-first AI agents, or engineering leadership for your venture, my inbox is always open.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 w-full sm:w-auto">
@@ -456,7 +456,7 @@ export default function Home() {
               <span className="text-accent-primary font-bold">$</span> location --kerala, india
             </p>
             <p className="text-secondary">
-              <span className="text-accent-primary font-bold">$</span> last_updated --Nov_2026
+              <span className="text-accent-primary font-bold">$</span> last_updated --Dec_2026
             </p>
           </div>
 

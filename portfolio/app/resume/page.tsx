@@ -166,9 +166,9 @@ export default function ResumePage() {
             </div>
 
             <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-secondary/90">
-              Specialized in architecting real-time telemetry engines, DAG AI workflow orchestrators,
-              asynchronous distributed pipelines with Python and FastAPI, and high-performance interfaces
-              with Next.js and Tailwind CSS.
+              Specialized in architecting multi-tenant B2B billing engines, local-first AI voice
+              &amp; OS automation agents, real-time telemetry pipelines with Python and FastAPI,
+              and high-performance interfaces with Next.js and TypeScript.
             </p>
           </div>
         </motion.div>
@@ -489,7 +489,7 @@ export default function ResumePage() {
                       Featured Engineering Projects
                     </h2>
                     <p className="text-xs sm:text-sm text-secondary">
-                      Real-time telemetry engines, DAG AI orchestrators, distributed task queues, and EdTech platforms
+                      Multi-tenant billing engines, local-first AI agents, real-time telemetry systems, and EdTech platforms
                     </p>
                   </div>
                 </div>
@@ -649,7 +649,7 @@ export default function ResumePage() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>$ cat sreerag_cv.json</span>
             <span className="text-secondary/50 hidden xs:inline" aria-hidden="true">·</span>
-            <span>$ last_updated --Nov_2026</span>
+            <span>$ last_updated --Dec_2026</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
             <a

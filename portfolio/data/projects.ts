@@ -14,41 +14,59 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
+    id: "outloop",
+    title: "Outloop",
+    badge: "Multi-Tenant Billing Engine",
+    period: "Dec. 2026",
+    shortDesc:
+      "A multi-tenant B2B subscription and recurring billing engine built with Next.js 15, TypeScript, and PostgreSQL (RLS/RBAC), featuring an idempotent batch billing pipeline and FSM contract lifecycles.",
+    fullDesc:
+      "Multi-tenant B2B subscription & recurring billing engine with deterministic idempotency, finite state machine lifecycles, and immutable audit trails.",
+    tags: ["Next.js 15", "TypeScript", "PostgreSQL", "Supabase"],
+    stack: ["Next.js 15", "TypeScript", "PostgreSQL", "Supabase", "RLS / RBAC", "FSM"],
+    highlights: [
+      "Architected a multi-tenant B2B subscription and recurring billing engine using Next.js 15, TypeScript, and PostgreSQL with Row-Level Security (RLS) and Role-Based Access Control (RBAC).",
+      "Engineered an idempotent batch billing pipeline utilizing deterministic idempotency keys to guarantee zero duplicate charges across retries and network failures.",
+      "Designed a finite state machine (FSM) with immutable audit trails to manage contract lifecycles alongside dynamic tax and discount calculations.",
+    ],
+    githubUrl: undefined,
+    liveUrl: undefined,
+  },
+  {
+    id: "project-gipsy",
+    title: "Project Gipsy",
+    badge: "Local-First AI Agent",
+    period: "Nov. 2026",
+    shortDesc:
+      "A local-first tactical voice and macOS automation agent powered by Ollama (Qwen) and Python with a structured tool-calling loop, deterministic safety guardrails, and a real-time React HUD.",
+    fullDesc:
+      "Local-first tactical voice and OS automation agent powered by Ollama (Qwen), Python tool-calling guardrails, and a real-time React telemetry HUD.",
+    tags: ["Python", "Ollama (Qwen)", "React", "macOS Automation"],
+    stack: ["Python", "Ollama (Qwen)", "React", "macOS Automation", "Tool Calling"],
+    highlights: [
+      "Engineered a local-first tactical voice and OS automation agent powered by Ollama (Qwen) and Python, eliminating external cloud API latency and token costs.",
+      "Built a structured tool-calling agent loop capable of executing native macOS system automation, app control, and contextual workflows with deterministic safety guardrails.",
+      "Designed a real-time React HUD for streaming command execution states, tool-call telemetry, and low-latency voice interaction.",
+    ],
+    githubUrl: undefined,
+    liveUrl: undefined,
+  },
+  {
     id: "pulse",
     title: "Pulse",
     badge: "Real-Time Telemetry Engine",
     period: "Nov. 2026",
     shortDesc:
-      "A real-time educational telemetry engine handling 500+ concurrent student event streams over dual-path WebSockets, Redis Pub/Sub fan-out, and batched PostgreSQL writes cutting DB overhead by >98%.",
+      "A real-time educational telemetry engine handling 500+ concurrent student event streams over dual-path WebSockets, Redis Pub/Sub fan-out, and batched PostgreSQL writes cutting overhead by >98%.",
     fullDesc:
-      "Real-Time Educational Telemetry Engine — dual-path WebSocket ingestion gateway, write-behind PostgreSQL batching, and bounded-memory Next.js observability console.",
+      "Real-Time Educational Telemetry Engine — dual-path WebSocket ingestion gateway with Redis Pub/Sub fan-out and write-behind PostgreSQL batching.",
     tags: ["FastAPI", "WebSockets", "PostgreSQL", "Redis", "Next.js"],
     stack: ["FastAPI", "WebSockets", "PostgreSQL", "Redis (Pub/Sub)", "asyncio", "Next.js"],
     highlights: [
-      "Engineered a dual-path WebSocket telemetry ingestion gateway capable of handling 500+ concurrent virtual student event streams with sub-second dashboard fan-out over Redis Pub/Sub.",
-      "Implemented an asynchronous write-behind memory buffer (asyncio.Queue) that batches high-frequency events into bulk PostgreSQL transactions every 2.0s, cutting database write overhead by >98%.",
-      "Designed composite-indexed time-series schemas (course_id, created_at DESC) and built a Next.js observability console with a bounded 60-frame client ring buffer to prevent browser memory leaks.",
+      "Engineered a dual-path WebSocket telemetry ingestion gateway handling 500+ concurrent student event streams with sub-second dashboard fan-out over Redis Pub/Sub.",
+      "Implemented an asynchronous write-behind memory buffer (asyncio.Queue) batching high-frequency events into bulk PostgreSQL transactions every 2.0s, cutting write overhead by > 98%.",
     ],
     githubUrl: "https://github.com/sreeragpp86/Pulse",
-    liveUrl: undefined,
-  },
-  {
-    id: "conduit",
-    title: "Conduit",
-    badge: "DAG AI Workflow Orchestrator",
-    period: "Nov. 2026",
-    shortDesc:
-      "A spatial node-based AI workflow builder on React Flow powered by a FastAPI Kahn's Topological Sort engine (O(V + E)) and real-time Server-Sent Events streaming per-node LLM latency telemetry.",
-    fullDesc:
-      "DAG AI Workflow Orchestrator — spatial node-based pipeline builder with cycle-safe topological execution and live SSE inference streaming.",
-    tags: ["Next.js", "React Flow", "FastAPI", "Python", "SSE", "Zustand"],
-    stack: ["Next.js", "React Flow", "FastAPI", "Python", "SSE", "Zustand"],
-    highlights: [
-      "Architected a spatial node-based AI workflow builder allowing users to wire multi-step prompt, LLM inference, and media nodes into automated execution pipelines on an interactive React Flow canvas.",
-      "Built a FastAPI execution engine utilizing Kahn's Topological Sort Algorithm (O(V + E)) to resolve multi-parent dependencies and block circular graph loops prior to compute execution.",
-      "Integrated real-time Server-Sent Events (SSE) and async httpx inference handlers (Groq / Gemini) to stream per-node status updates and millisecond latency telemetry directly to the UI.",
-    ],
-    githubUrl: "https://github.com/sreeragpp86/Conduit",
     liveUrl: undefined,
   },
   {
