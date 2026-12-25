@@ -116,7 +116,7 @@ html[data-style="neumorphic"] [data-neu-card] {
   box-shadow: var(--neu-card) !important;
   border-radius: 1.25rem !important;
   backdrop-filter: none !important;
-  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s ease, background-color 0.4s ease !important;
+  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease !important;
 }
 
 html[data-style="neumorphic"] [data-neu-card]:hover {

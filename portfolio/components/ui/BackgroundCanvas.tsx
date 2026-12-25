@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useRef } from "react";
-import { motion, useMotionValue, useSpring } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 interface Particle3D {
@@ -16,6 +16,8 @@ interface Particle3D {
 
 export const BackgroundCanvas = ({ className }: { className?: string }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const [hasHover, setHasHover] = useState(false);
 
   // Mouse motion coordinates
   const mouseX = useMotionValue(-1000);
@@ -25,7 +27,7 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
   const springX1 = useSpring(mouseX, { stiffness: 95, damping: 22 });
   const springY1 = useSpring(mouseY, { stiffness: 95, damping: 22 });
 
-  // Secondary spring: trailing color glow that follows with momentum (emerald/cyan)
+  // Secondary spring: trailing color glow that follows with momentum
   const springX2 = useSpring(mouseX, { stiffness: 45, damping: 18 });
   const springY2 = useSpring(mouseY, { stiffness: 45, damping: 18 });
 
@@ -34,14 +36,38 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
   const springY3 = useSpring(mouseY, { stiffness: 130, damping: 24 });
 
   useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const updateHover = () => setHasHover(mq.matches);
+    updateHover();
+    mq.addEventListener("change", updateHover);
+    return () => mq.removeEventListener("change", updateHover);
+  }, []);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animationFrameId: number;
+    const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let allowHover = hoverQuery.matches;
+    let prefersReducedMotion = motionQuery.matches;
+    let isDark = document.documentElement.classList.contains("dark");
+    let isTabVisible = !document.hidden;
+
+    let animationFrameId: number | null = null;
+    let lastFrameTime = 0;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
+
+    const isLowPower = () => {
+      const cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 8 : 8;
+      return width < 768 || cores <= 4;
+    };
+
+    let lowPower = isLowPower();
+    let frameInterval = lowPower ? 1000 / 30 : 1000 / 60;
 
     let rawMouseX = -1000;
     let rawMouseY = -1000;
@@ -58,6 +84,7 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
     let scrollYOffset = 0;
 
     const handleMouseMove = (e: MouseEvent) => {
+      if (!allowHover) return;
       rawMouseX = e.clientX;
       rawMouseY = e.clientY;
       mouseX.set(e.clientX);
@@ -77,21 +104,7 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
       scrollYOffset = window.scrollY * 0.08;
     };
 
-    const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    };
-
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleResize);
-
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isDarkMode = () => document.documentElement.classList.contains("dark");
-
-    // Initialize 3D particles (without any rigid floating shapes)
-    const particleCount = 70;
+    const particleCount = lowPower ? 24 : 42;
     const particles: Particle3D[] = [];
     const spreadX = Math.max(width * 0.7, 500);
     const spreadY = Math.max(height * 0.7, 500);
@@ -106,7 +119,7 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
         vy: (Math.random() - 0.5) * 0.28,
         vz: (Math.random() - 0.5) * 0.28,
         radius: Math.random() * 1.5 + 1.2,
-        hueOffset: i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : 2, // 0: Theme Indigo, 1: Luminous Ice, 2: Electric Indigo
+        hueOffset: i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : 2,
       });
     }
 
@@ -124,23 +137,22 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
 
     const fov = 650;
 
-    const render = () => {
+    const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
 
-      const dark = isDarkMode();
       const centerX = width / 2;
       const centerY = height / 2;
 
-      // Smooth mouse follow interpolation
-      smoothMouseX += (rawMouseX - smoothMouseX) * 0.08;
-      smoothMouseY += (rawMouseY - smoothMouseY) * 0.08;
-      mouseSpeed *= 0.94; // Decay mouse speed
+      if (allowHover && !prefersReducedMotion) {
+        smoothMouseX += (rawMouseX - smoothMouseX) * 0.08;
+        smoothMouseY += (rawMouseY - smoothMouseY) * 0.08;
+        mouseSpeed *= 0.94;
+        currentTiltX += (targetTiltX - currentTiltX) * 0.05;
+        currentTiltY += (targetTiltY - currentTiltY) * 0.05;
+      }
 
-      currentTiltX += (targetTiltX - currentTiltX) * 0.05;
-      currentTiltY += (targetTiltY - currentTiltY) * 0.05;
-
-      // Render interactive color radial glow on canvas that follows the cursor
-      if (rawMouseX > -500) {
+      // Interactive radial glow following the cursor (desktop hover devices only)
+      if (allowHover && !prefersReducedMotion && rawMouseX > -500) {
         const glowRadius = Math.min(Math.max(width * 0.35, 300), 550) + mouseSpeed * 3;
         const colorGrad = ctx.createRadialGradient(
           smoothMouseX,
@@ -151,15 +163,14 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
           glowRadius
         );
 
-        if (dark) {
-          // Theme-matched Indigo chromatic gradient following the cursor
-          colorGrad.addColorStop(0, "rgba(99, 102, 241, 0.20)"); // Theme Indigo core (#6366f1)
-          colorGrad.addColorStop(0.35, "rgba(129, 140, 248, 0.10)"); // Electric Indigo mid (#818cf8)
-          colorGrad.addColorStop(0.65, "rgba(79, 70, 229, 0.04)"); // Deep Indigo perimeter
+        if (isDark) {
+          colorGrad.addColorStop(0, "rgba(99, 102, 241, 0.20)");
+          colorGrad.addColorStop(0.35, "rgba(129, 140, 248, 0.10)");
+          colorGrad.addColorStop(0.65, "rgba(79, 70, 229, 0.04)");
           colorGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
         } else {
-          colorGrad.addColorStop(0, "rgba(79, 70, 229, 0.12)"); // Theme Indigo core (#4f46e5)
-          colorGrad.addColorStop(0.4, "rgba(99, 102, 241, 0.06)"); // Soft Indigo mid (#6366f1)
+          colorGrad.addColorStop(0, "rgba(79, 70, 229, 0.12)");
+          colorGrad.addColorStop(0.4, "rgba(99, 102, 241, 0.06)");
           colorGrad.addColorStop(0.7, "rgba(129, 140, 248, 0.03)");
           colorGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
         }
@@ -168,15 +179,15 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Project & update particles
       const projected: {
         px: number;
         py: number;
         scale: number;
-        color: string;
         highlight: boolean;
-        distToMouse: number;
       }[] = [];
+
+      const nearCursorRadius = 220;
+      const nearCursorRadiusSq = nearCursorRadius * nearCursorRadius;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -194,7 +205,6 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
           if (p.z > spreadZ / 2) p.z = -spreadZ / 2;
         }
 
-        // Camera tilt with depth
         const [x1, y1, z1] = rotateY(p.x, p.y - scrollYOffset, p.z, currentTiltY);
         const [x2, y2, z2] = rotateX(x1, y1, z1, currentTiltX);
 
@@ -203,28 +213,32 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
         const px = centerX + x2 * scale;
         const py = centerY + y2 * scale;
 
-        // Interactive distance to cursor
-        const distToMouse = Math.hypot(px - smoothMouseX, py - smoothMouseY);
-        const isNearCursor = distToMouse < 220;
-        const cursorInfluence = isNearCursor ? 1 - distToMouse / 220 : 0;
+        let isNearCursor = false;
+        let cursorInfluence = 0;
+        if (allowHover && !prefersReducedMotion && rawMouseX > -500) {
+          const dmx = px - smoothMouseX;
+          const dmy = py - smoothMouseY;
+          const distMouseSq = dmx * dmx + dmy * dmy;
+          if (distMouseSq < nearCursorRadiusSq) {
+            isNearCursor = true;
+            cursorInfluence = 1 - Math.sqrt(distMouseSq) / nearCursorRadius;
+          }
+        }
 
-        // Dynamic color calculation based on proximity to cursor
         let color: string;
         const baseAlpha = Math.max(0.12, Math.min(0.65, (scale - 0.4) * 0.7));
         const activeAlpha = Math.min(baseAlpha + cursorInfluence * 0.6, 0.95);
 
         if (cursorInfluence > 0.05) {
-          // Vibrantly illuminated by the cursor in theme-matched colors
           if (p.hueOffset === 0) {
-            color = dark ? `rgba(99, 102, 241, ${activeAlpha})` : `rgba(79, 70, 229, ${activeAlpha})`;
+            color = isDark ? `rgba(99, 102, 241, ${activeAlpha})` : `rgba(79, 70, 229, ${activeAlpha})`;
           } else if (p.hueOffset === 1) {
-            color = dark ? `rgba(199, 210, 254, ${activeAlpha})` : `rgba(99, 102, 241, ${activeAlpha})`;
+            color = isDark ? `rgba(199, 210, 254, ${activeAlpha})` : `rgba(99, 102, 241, ${activeAlpha})`;
           } else {
-            color = dark ? `rgba(129, 140, 248, ${activeAlpha})` : `rgba(79, 70, 229, ${activeAlpha * 0.85})`;
+            color = isDark ? `rgba(129, 140, 248, ${activeAlpha})` : `rgba(79, 70, 229, ${activeAlpha * 0.85})`;
           }
         } else {
-          // Idle subtle color
-          color = dark
+          color = isDark
             ? `rgba(224, 231, 255, ${baseAlpha * 0.45})`
             : `rgba(100, 116, 139, ${baseAlpha * 0.4})`;
         }
@@ -233,56 +247,49 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
           px,
           py,
           scale,
-          color,
           highlight: isNearCursor,
-          distToMouse,
         });
 
-        // Draw particle with size boosting when near cursor
         const dynamicRadius = p.radius * scale * (1 + cursorInfluence * 1.2);
         ctx.beginPath();
         ctx.arc(px, py, dynamicRadius, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
 
-        // Extra glowing corona for particles illuminated by cursor
         if (cursorInfluence > 0.3) {
           ctx.beginPath();
           ctx.arc(px, py, dynamicRadius * 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = dark
+          ctx.fillStyle = isDark
             ? `rgba(99, 102, 241, ${cursorInfluence * 0.25})`
             : `rgba(79, 70, 229, ${cursorInfluence * 0.18})`;
           ctx.fill();
         }
       }
 
-      // Connecting lines: dynamic illuminated laser connections near the cursor
+      // Connecting lines using squared distance checks to avoid unnecessary sqrt calls
       for (let i = 0; i < projected.length; i++) {
+        const p1 = projected[i];
         for (let j = i + 1; j < projected.length; j++) {
-          const p1 = projected[i];
           const p2 = projected[j];
-          const dist = Math.hypot(p1.px - p2.px, p1.py - p2.py);
+          const isHighlight = p1.highlight || p2.highlight;
+          const maxDist = isHighlight ? 140 : 90;
+          const dx = p1.px - p2.px;
+          const dy = p1.py - p2.py;
+          const distSq = dx * dx + dy * dy;
 
-          // Lines light up when particles are close, especially when near the cursor
-          const maxDist = (p1.highlight || p2.highlight) ? 140 : 90;
-          if (dist < maxDist) {
-            const lineFactor = 1 - dist / maxDist;
-            let lineAlpha: number;
-            let strokeStyle: string;
-
-            if (p1.highlight || p2.highlight) {
-              lineAlpha = lineFactor * 0.35 * Math.min(p1.scale, p2.scale);
-              strokeStyle = dark
+          if (distSq < maxDist * maxDist) {
+            const lineFactor = 1 - Math.sqrt(distSq) / maxDist;
+            const minScale = Math.min(p1.scale, p2.scale);
+            const lineAlpha = isHighlight ? lineFactor * 0.35 * minScale : lineFactor * 0.12 * minScale;
+            const strokeStyle = isHighlight
+              ? isDark
                 ? `rgba(99, 102, 241, ${lineAlpha})`
-                : `rgba(79, 70, 229, ${lineAlpha * 0.8})`;
-            } else {
-              lineAlpha = lineFactor * 0.12 * Math.min(p1.scale, p2.scale);
-              strokeStyle = dark
-                ? `rgba(148, 163, 184, ${lineAlpha})`
-                : `rgba(148, 163, 184, ${lineAlpha * 0.6})`;
-            }
+                : `rgba(79, 70, 229, ${lineAlpha * 0.8})`
+              : isDark
+              ? `rgba(148, 163, 184, ${lineAlpha})`
+              : `rgba(148, 163, 184, ${lineAlpha * 0.6})`;
 
-            ctx.lineWidth = p1.highlight || p2.highlight ? 0.9 : 0.5;
+            ctx.lineWidth = isHighlight ? 0.9 : 0.5;
             ctx.strokeStyle = strokeStyle;
             ctx.beginPath();
             ctx.moveTo(p1.px, p1.py);
@@ -291,87 +298,170 @@ export const BackgroundCanvas = ({ className }: { className?: string }) => {
           }
         }
       }
-
-      animationFrameId = requestAnimationFrame(render);
     };
 
-    render();
+    const stopLoop = () => {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    };
+
+    const renderLoop = (now: number) => {
+      if (!isTabVisible || prefersReducedMotion) {
+        animationFrameId = null;
+        return;
+      }
+
+      if (now - lastFrameTime >= frameInterval) {
+        lastFrameTime = now;
+        drawFrame();
+      }
+      animationFrameId = requestAnimationFrame(renderLoop);
+    };
+
+    const startLoop = () => {
+      if (animationFrameId !== null || !isTabVisible || prefersReducedMotion) return;
+      lastFrameTime = performance.now();
+      animationFrameId = requestAnimationFrame(renderLoop);
+    };
+
+    const handleResize = () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      lowPower = isLowPower();
+      frameInterval = lowPower ? 1000 / 30 : 1000 / 60;
+      if (prefersReducedMotion) drawFrame();
+    };
+
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible && !prefersReducedMotion) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+
+    const handleMotionChange = () => {
+      prefersReducedMotion = motionQuery.matches;
+      if (prefersReducedMotion) {
+        stopLoop();
+        drawFrame();
+      } else if (isTabVisible) {
+        startLoop();
+      }
+    };
+
+    const handleHoverChange = () => {
+      allowHover = hoverQuery.matches;
+    };
+
+    const themeObserver = new MutationObserver(() => {
+      const nextDark = document.documentElement.classList.contains("dark");
+      if (nextDark !== isDark) {
+        isDark = nextDark;
+        if (prefersReducedMotion) drawFrame();
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleResize);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    motionQuery.addEventListener("change", handleMotionChange);
+    hoverQuery.addEventListener("change", handleHoverChange);
+
+    drawFrame();
+    if (!prefersReducedMotion && isTabVisible) {
+      startLoop();
+    }
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      stopLoop();
+      themeObserver.disconnect();
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      motionQuery.removeEventListener("change", handleMotionChange);
+      hoverQuery.removeEventListener("change", handleHoverChange);
     };
   }, [mouseX, mouseY]);
 
   return (
     <div className={cn("fixed inset-0 -z-20 pointer-events-none overflow-hidden bg-bg transition-colors duration-500 ease-out", className)}>
-      {/* Noise Overlay */}
-      <div className="absolute inset-0 noise z-10" />
-
-      {/* Aurora Ambient Drifting Blobs */}
+      {/* Aurora Ambient Drifting Blobs (radial gradients instead of expensive CSS blur filters) */}
       <motion.div
-        animate={{
-          x: [0, 80, 0],
-          y: [0, 40, 0],
-          scale: [1, 1.15, 1],
-        }}
+        animate={
+          shouldReduceMotion
+            ? undefined
+            : {
+                x: [0, 80, 0],
+                y: [0, 40, 0],
+                scale: [1, 1.15, 1],
+              }
+        }
         transition={{ duration: 22, repeat: Infinity, ease: "linear" }}
-        className="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] rounded-full bg-accent-primary/10 blur-[120px]"
+        className="absolute -top-[15%] -left-[15%] w-[65%] h-[65%] rounded-full bg-[radial-gradient(closest-side,rgba(79,70,229,0.12)_0%,rgba(79,70,229,0.04)_55%,transparent_98%)] dark:bg-[radial-gradient(closest-side,rgba(99,102,241,0.14)_0%,rgba(99,102,241,0.04)_55%,transparent_98%)]"
       />
       <motion.div
-        animate={{
-          x: [0, -80, 0],
-          y: [0, -40, 0],
-          scale: [1, 1.1, 1],
-        }}
+        animate={
+          shouldReduceMotion
+            ? undefined
+            : {
+                x: [0, -80, 0],
+                y: [0, -40, 0],
+                scale: [1, 1.1, 1],
+              }
+        }
         transition={{ duration: 26, repeat: Infinity, ease: "linear" }}
-        className="absolute top-[20%] -right-[10%] w-[45%] h-[45%] rounded-full bg-indigo-500/10 dark:bg-indigo-600/15 blur-[120px]"
+        className="absolute top-[15%] -right-[15%] w-[60%] h-[60%] rounded-full bg-[radial-gradient(closest-side,rgba(99,102,241,0.10)_0%,rgba(99,102,241,0.03)_55%,transparent_98%)] dark:bg-[radial-gradient(closest-side,rgba(79,70,229,0.16)_0%,rgba(79,70,229,0.05)_55%,transparent_98%)]"
       />
       <motion.div
-        animate={{
-          x: [0, 40, 0],
-          y: [0, 80, 0],
-          scale: [1, 1.25, 1],
-        }}
+        animate={
+          shouldReduceMotion
+            ? undefined
+            : {
+                x: [0, 40, 0],
+                y: [0, 80, 0],
+                scale: [1, 1.25, 1],
+              }
+        }
         transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        className="absolute -bottom-[10%] left-[20%] w-[55%] h-[55%] rounded-full bg-accent-primary/5 blur-[150px]"
+        className="absolute -bottom-[15%] left-[15%] w-[70%] h-[70%] rounded-full bg-[radial-gradient(closest-side,rgba(79,70,229,0.08)_0%,rgba(79,70,229,0.02)_55%,transparent_98%)] dark:bg-[radial-gradient(closest-side,rgba(99,102,241,0.10)_0%,rgba(99,102,241,0.03)_55%,transparent_98%)]"
       />
 
-      {/* Interactive Cursor-Following Glows matching the theme */}
-      {/* Wide Ambient Indigo Glow (Smooth, soft trailing halo) */}
-      <motion.div
-        style={{
-          left: springX2,
-          top: springY2,
-          translateX: "-50%",
-          translateY: "-50%",
-        }}
-        className="absolute w-[650px] h-[650px] rounded-full bg-indigo-600/10 dark:bg-indigo-500/15 blur-[140px] pointer-events-none"
-      />
-
-      {/* Primary Theme Indigo Spotlight (Responsive, follows cursor closely) */}
-      <motion.div
-        style={{
-          left: springX1,
-          top: springY1,
-          translateX: "-50%",
-          translateY: "-50%",
-        }}
-        className="absolute w-[500px] h-[500px] rounded-full bg-accent-primary/15 dark:bg-accent-primary/20 blur-[100px] pointer-events-none"
-      />
-
-      {/* Focused Luminous Core directly beneath cursor */}
-      <motion.div
-        style={{
-          left: springX3,
-          top: springY3,
-          translateX: "-50%",
-          translateY: "-50%",
-        }}
-        className="absolute w-[240px] h-[240px] rounded-full bg-indigo-400/15 dark:bg-indigo-300/20 blur-[50px] pointer-events-none"
-      />
+      {/* Interactive Cursor-Following Glows (transform-only, desktop hover devices only) */}
+      {hasHover && !shouldReduceMotion && (
+        <>
+          <motion.div
+            style={{
+              x: springX2,
+              y: springY2,
+            }}
+            className="absolute -top-[450px] -left-[450px] w-[900px] h-[900px] rounded-full bg-[radial-gradient(circle_closest-side,rgba(79,70,229,0.09)_0%,rgba(79,70,229,0.03)_55%,transparent_98%)] dark:bg-[radial-gradient(circle_closest-side,rgba(99,102,241,0.13)_0%,rgba(99,102,241,0.04)_55%,transparent_98%)] pointer-events-none"
+          />
+          <motion.div
+            style={{
+              x: springX1,
+              y: springY1,
+            }}
+            className="absolute -top-[340px] -left-[340px] w-[680px] h-[680px] rounded-full bg-[radial-gradient(circle_closest-side,rgba(79,70,229,0.12)_0%,rgba(99,102,241,0.04)_55%,transparent_98%)] dark:bg-[radial-gradient(circle_closest-side,rgba(99,102,241,0.16)_0%,rgba(99,102,241,0.05)_55%,transparent_98%)] pointer-events-none"
+          />
+          <motion.div
+            style={{
+              x: springX3,
+              y: springY3,
+            }}
+            className="absolute -top-[170px] -left-[170px] w-[340px] h-[340px] rounded-full bg-[radial-gradient(circle_closest-side,rgba(129,140,248,0.14)_0%,rgba(129,140,248,0.04)_55%,transparent_98%)] dark:bg-[radial-gradient(circle_closest-side,rgba(165,180,252,0.18)_0%,rgba(129,140,248,0.05)_55%,transparent_98%)] pointer-events-none"
+          />
+        </>
+      )}
 
       {/* Interactive 3D Perspective Canvas Layer with reactive particles & light wake */}
       <canvas ref={canvasRef} className="absolute inset-0 z-0 pointer-events-none" />

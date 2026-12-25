@@ -25,11 +25,10 @@ export default function Home() {
     restDelta: 0.001,
   });
 
-  // Track scroll velocity for speed-dependent glide displacement and subtle tilt
+  // Track scroll velocity for speed-dependent glide displacement
   const scrollVelocity = useVelocity(scrollY);
   const smoothVelocity = useSpring(scrollVelocity, { stiffness: 220, damping: 28 });
   const velocityOffset = useTransform(smoothVelocity, [-2500, 0, 2500], [-32, 0, 32]);
-  const velocityTilt = useTransform(smoothVelocity, [-2500, 0, 2500], [-2, 0, 2]);
 
   // Section Header glide transforms (glide in from bottom, glide away to top)
   const yTitleProgress = useTransform(smoothProgress, [0.02, 0.22, 0.70, 0.96], [45, 0, 0, -45]);
@@ -92,21 +91,12 @@ export default function Home() {
           {["Sreerag", "P", "P"].map((word, wordIdx) => (
             <span key={wordIdx} className="inline-block whitespace-nowrap mr-[0.25em] last:mr-0">
               {word.split("").map((char, charIdx) => (
-                <motion.span
+                <span
                   key={charIdx}
-                  whileHover={
-                    shouldReduceMotion
-                      ? undefined
-                      : {
-                          y: -8,
-                          scale: 1.12,
-                          transition: { type: "spring", stiffness: 450, damping: 14 },
-                        }
-                  }
-                  className="inline-block transition-colors duration-200 text-primary hover:text-accent-primary"
+                  className="inline-block transition-all duration-200 ease-out text-primary hover:text-accent-primary hover:-translate-y-2 hover:scale-110"
                 >
                   {char}
-                </motion.span>
+                </span>
               ))}
             </span>
           ))}
@@ -136,27 +126,18 @@ export default function Home() {
             { text: "@" },
             { text: "Infocyle.", special: true },
           ].map((token, idx) => (
-            <motion.span
+            <span
               key={idx}
-              whileHover={
-                shouldReduceMotion
-                  ? undefined
-                  : {
-                      y: -3,
-                      scale: token.special ? 1.05 : 1.02,
-                      transition: { type: "spring", stiffness: 400, damping: 15 },
-                    }
-              }
-              className={`inline-block transition-colors duration-200 cursor-default select-none mr-[0.25em] last:mr-0 ${
+              className={`inline-block transition-all duration-200 ease-out cursor-default select-none mr-[0.25em] last:mr-0 hover:-translate-y-[3px] ${
                 token.special
-                  ? "text-accent-primary font-semibold hover:opacity-80"
+                  ? "text-accent-primary font-semibold hover:opacity-80 hover:scale-105"
                   : token.highlight
-                  ? "text-secondary hover:text-accent-primary"
-                  : "text-secondary hover:text-primary"
+                  ? "text-secondary hover:text-accent-primary hover:scale-[1.02]"
+                  : "text-secondary hover:text-primary hover:scale-[1.02]"
               }`}
             >
               {token.text}
-            </motion.span>
+            </span>
           ))}
         </motion.p>
 
@@ -206,7 +187,6 @@ export default function Home() {
                     x: xBio,
                     opacity: opacityBio,
                     scale: scaleBio,
-                    rotateX: velocityTilt,
                   }
             }
             whileHover={shouldReduceMotion ? {} : { y: -5, transition: { duration: 0.2 } }}
@@ -232,7 +212,6 @@ export default function Home() {
                     x: xStack,
                     opacity: opacityStack,
                     scale: scaleStack,
-                    rotateX: velocityTilt,
                   }
             }
             whileHover={shouldReduceMotion ? {} : { y: -5, transition: { duration: 0.2 } }}
@@ -259,7 +238,6 @@ export default function Home() {
                     x: xGenAI,
                     opacity: opacityGenAI,
                     scale: scaleGenAI,
-                    rotateX: velocityTilt,
                   }
             }
             whileHover={shouldReduceMotion ? {} : { y: -5, transition: { duration: 0.2 } }}
@@ -285,7 +263,6 @@ export default function Home() {
                     y: yPhil,
                     opacity: opacityPhil,
                     scale: scalePhil,
-                    rotateX: velocityTilt,
                   }
             }
             whileHover={shouldReduceMotion ? {} : { y: -5, transition: { duration: 0.2 } }}
